@@ -230,7 +230,7 @@ struct MatchupTests {
 		}
 
 		// The SMB xattr is left unchanged and the canonical name is NOT written
-		try #expect(self.file.extendedAttributeString(named: FocusNode.smbMatchupIDXAttrName) == originalUUID!.uuidString)
+		try #expect(try self.file.extendedAttributeString(named: FocusNode.smbMatchupIDXAttrName) == #require(originalUUID?.uuidString))
 		try #expect(self.file.extendedAttributeString(named: FocusNode.matchupIDXAttrName) == nil)
 
 		// The written dxattr is readable

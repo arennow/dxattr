@@ -51,12 +51,10 @@ public struct FocusNode: ~Copyable {
 			} else if !accessOptions.contains(.ignoreMatchupMismatches), try Self.readMatchupIDString(from: self.node) != nil {
 				self.shouldClearFNMatchupsOnDeinit = true
 				throw Matchups.MissingSidecar()
+			} else if accessOptions.contains(.createIfNeeded) {
+				resolvedFile = try self.sidecarFile
 			} else {
-				if accessOptions.contains(.createIfNeeded) {
-					resolvedFile = try self.sidecarFile
-				} else {
-					return nil
-				}
+				return nil
 			}
 
 			var newWrapper = try SQLWrapper(file: resolvedFile)
