@@ -48,7 +48,7 @@ struct ReadonlyTests {
 		try #expect(fn.dxattrMetadata() == [DXAttrMetadata(name: "name", valueLength: 6)])
 		try #expect(fn.dxattrs() == ["name:value!"])
 		try #expect(self.file.stringContents() == "original")
-		try #expect(self.file.extendedAttributeNames().subtracting([FocusNode.matchupIDXAttrName]) == [])
+		try #expect(self.file.extendedAttributeNames().subtracting([FocusNode.matchupIDXAttrNames.preferred]) == [])
 	}
 
 	@Test

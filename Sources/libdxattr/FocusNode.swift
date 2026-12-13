@@ -20,9 +20,9 @@ public struct FocusNode: ~Copyable {
 				// On UNIX, it's safe to delete the file while the DB is still open
 				// (`sqlWrapper != nil`). Windows platforms may have issues
 				try self.existingSidecarFile?.delete()
-				try self.node.removeExtendedAttribute(named: Self.matchupIDXAttrName)
+				try self.clearMatchupID()
 			} else if self.shouldClearFNMatchupsOnDeinit {
-				try self.node.removeExtendedAttribute(named: Self.matchupIDXAttrName)
+				try self.clearMatchupID()
 			}
 		} catch {
 			FileHandle.standardError.write(Data("Warning: Failed to delete sidecar file for node '\(self.node.name)': \(error.localizedDescription)\n".utf8))
@@ -146,12 +146,24 @@ public extension FocusNode {
 }
 
 private extension FocusNode {
-	/// Reads the matchupID string from the canonical xattr, falling back to the SMB name.
+	func clearMatchupID() throws {
+		try self.node.removeExtendedAttribute(named: Self.matchupIDXAttrName)
+		try self.node.removeExtendedAttribute(named: Self.smbMatchupIDXAttrName)
+	}
+
+	/// Reads the platform's preferred xattr first, falling back to the other name.
 	static func readMatchupIDString(from node: any Node) throws -> String? {
-		if let value = try node.extendedAttributeString(named: Self.matchupIDXAttrName) {
-			return value
+		let names = Self.matchupIDXAttrNames
+		for name in [names.preferred, names.fallback] {
+			if let value = try node.extendedAttributeString(named: name) {
+				// Samba's backing xattr includes a storage marker that is absent over SMB.
+				if name == Self.smbMatchupIDXAttrName, value.hasSuffix("\0") {
+					return String(value.dropLast())
+				}
+				return value
+			}
 		}
-		return try node.extendedAttributeString(named: Self.smbMatchupIDXAttrName)
+		return nil
 	}
 
 	static func ensureMatchupID(on focusNode: any Node) throws -> UUID {
@@ -163,7 +175,9 @@ private extension FocusNode {
 			}
 		} else {
 			let newID = UUID()
-			try focusNode.setExtendedAttribute(named: Self.matchupIDXAttrName, to: newID.uuidString)
+			let name = Self.matchupIDXAttrNames.preferred
+			let storedValue = name == Self.smbMatchupIDXAttrName ? newID.uuidString + "\0" : newID.uuidString
+			try focusNode.setExtendedAttribute(named: name, to: storedValue)
 			return newID
 		}
 	}
@@ -171,9 +185,17 @@ private extension FocusNode {
 
 public extension FocusNode {
 	static let matchupIDXAttrName = "user.com.lithiumcube.dxattr.matchupID"
-	/// Read-only fallback for files whose matchup ID was written by an SMB client
-	/// as an alternate data stream xattr. Never written by this library.
+	/// The alternate data stream xattr name used by SMB clients and local Linux writes.
 	static let smbMatchupIDXAttrName = "user.DosStream.user.com.lithiumcube.dxattr.matchupID:$DATA"
+
+	/// The matchup xattr names, ordered by this platform's preference.
+	static var matchupIDXAttrNames: (preferred: String, fallback: String) {
+		#if os(Linux)
+			(Self.smbMatchupIDXAttrName, Self.matchupIDXAttrName)
+		#else
+			(Self.matchupIDXAttrName, Self.smbMatchupIDXAttrName)
+		#endif
+	}
 
 	func fnMatchupsIfAny() throws -> Matchups? {
 		var outMatchups = Matchups.empty
