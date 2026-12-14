@@ -17,7 +17,7 @@ func makeFocusNode(path: String) throws -> FocusNode {
 struct DXAttrCommand: ParsableCommand {
 	static let configuration = CommandConfiguration(commandName: "dxattr",
 													abstract: "Read and write dxattrs on files and directories.",
-													subcommands: [List.self, Print.self, Write.self, Delete.self, Clear.self],
+													subcommands: [List.self, Print.self, Write.self, Delete.self, Clear.self, Fixup.self],
 													defaultSubcommand: List.self)
 }
 

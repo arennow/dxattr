@@ -4,9 +4,16 @@ import Foundation
 public struct SQLiteInterface: ~Copyable {
 	let db: OpaquePointer
 
-	public init(path: String) throws {
+	public init(path: String, readOnly: Bool = false) throws {
 		var dbPointer: OpaquePointer? = nil
-		try sqlite_res_check(sqlite3_open(path, &dbPointer))
+		let flags = readOnly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE
+		let result = sqlite3_open_v2(path, &dbPointer, flags, nil)
+		do {
+			try sqlite_res_check(result)
+		} catch {
+			if let dbPointer { sqlite3_close_v2(dbPointer) }
+			throw error
+		}
 		self.db = dbPointer!
 	}
 
@@ -30,7 +37,7 @@ public struct SQLiteInterface: ~Copyable {
 }
 
 extension SQLiteInterface {
-	func deserialize(from data: Data) throws {
+	func deserialize(from data: Data, readOnly: Bool = false) throws {
 		let bufSize: sqlite3_uint64 = numericCast(data.count + 1_048_576) // + 1 MiB
 		guard let sqlManagedBuffer = sqlite3_malloc64(bufSize) else {
 			throw SQLiteErrorCode.noMem
@@ -50,7 +57,7 @@ extension SQLiteInterface {
 									  sqlManagedBuffer,
 									  numericCast(data.count),
 									  numericCast(bufSize),
-									  numericCast(SQLITE_DESERIALIZE_RESIZEABLE | SQLITE_DESERIALIZE_FREEONCLOSE))
+									  numericCast((readOnly ? SQLITE_DESERIALIZE_READONLY : SQLITE_DESERIALIZE_RESIZEABLE) | SQLITE_DESERIALIZE_FREEONCLOSE))
 		try sqlite_res_check(res)
 	}
 

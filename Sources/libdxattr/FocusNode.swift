@@ -2,6 +2,7 @@ import Dirs
 import Foundation
 
 public struct FocusNode: ~Copyable {
+	static func sidecarName(for name: String) -> String { "._\(name).dxattrs" }
 	public let node: any Node
 	public var ignoreMismatches = false
 	private var sqlWrapper: SQLWrapper?
@@ -79,7 +80,7 @@ public struct FocusNode: ~Copyable {
 
 private extension FocusNode {
 	var sidecarFileName: String {
-		"._\(self.node.name).dxattrs"
+		Self.sidecarName(for: self.node.name)
 	}
 
 	var existingSidecarFile: File? {

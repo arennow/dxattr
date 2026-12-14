@@ -1,13 +1,13 @@
 {
-  "originHash" : "d65340d4cc672aa1891cff0e4d21ceb10b39a81b7d821e000c69741d935c094a",
+  "originHash" : "fdf7807f6e5c473add7d471e69a2c0a4c657f23d591d04157e7d1d49b5467c2e",
   "pins" : [
     {
       "identity" : "dirs",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/arennow/Dirs",
       "state" : {
-        "revision" : "ef14d1f5013271d20dec353946525ea2b76e6e5f",
-        "version" : "0.15.0"
+        "revision" : "3acaa52ab32ae50ce94d31a67a57c1df04b58975",
+        "version" : "0.16.0"
       }
     },
     {
