@@ -148,6 +148,8 @@ struct SidecarFixupTests {
 	func readOnlyDirectoryAndStaleSource() throws {
 		let fs = MockFSInterface()
 		let entry = try self.renamed(fs)
+		let node = try fs.node(at: FilePath(entry.nodePath))
+		let originalMatchupID = try #require(try node.extendedAttributeString(named: FocusNode.matchupIDXAttrNames.preferred))
 		let service = SidecarFixup(fs: fs)
 		try fs.setWritableForTesting(at: fs.rootDir, writable: false)
 		#expect(service.scan(roots: [(try fs.rootDir)]).entries == [entry])
@@ -155,7 +157,7 @@ struct SidecarFixupTests {
 		try fs.setWritableForTesting(at: fs.rootDir, writable: true)
 		try fs.file(at: FilePath(entry.sidecarPath)).delete()
 		#expect(service.verify(entries: [entry]).hasFailures)
-		#expect(try fs.node(at: FilePath(entry.nodePath)).extendedAttributeString(named: FocusNode.matchupIDXAttrNames.preferred) == entry.matchupID.uuidString)
+		#expect(try node.extendedAttributeString(named: FocusNode.matchupIDXAttrNames.preferred) == originalMatchupID)
 	}
 
 	@Test
